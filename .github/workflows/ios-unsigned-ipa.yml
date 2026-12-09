@@ -11,6 +11,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
 jobs:
   build-ios:
     runs-on: macos-15
@@ -76,3 +79,15 @@ jobs:
           name: AR-Map-ipa
           path: AR-Map.ipa
           retention-days: 14
+
+      # رابط تنزيل ثابت (بدون تسجيل دخول):
+      # https://github.com/osamamajid/ar-map/releases/download/ipa-latest/AR-Map.ipa
+      - name: Publish IPA to release "ipa-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ipa-latest --yes --cleanup-tag || true
+          gh release create ipa-latest AR-Map.ipa --prerelease \
+            --title "AR Map - iPhone (IPA)" \
+            --notes "ثبّته بـ Sideloadly ويه Apple ID مجاني. البناء: ${GITHUB_SHA::7}" \
+            --target "$GITHUB_SHA"
