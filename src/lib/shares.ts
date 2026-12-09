@@ -1,12 +1,11 @@
 import { Capacitor } from "@capacitor/core";
 import { Share } from "@capacitor/share";
-import { ensureSignedIn, supabase } from "./supabase";
+import { supabase } from "./supabase";
 import type { Coords } from "./location";
 import { webShareUrl } from "./config";
 
 export type LocationShare = {
   id: string;
-  owner_id: string;
   sender_name: string | null;
   lat: number;
   lng: number;
@@ -17,51 +16,44 @@ export type LocationShare = {
   expires_at: string;
 };
 
-/** يسوي مشاركة جديدة ويرجعها */
+/** مشاركة صاحبها انت: ويه المفتاح السري اللي يسمح تحدثها أو توقفها */
+export type OwnedShare = LocationShare & { secret: string };
+
+/** يسوي مشاركة جديدة ويرجعها ويه مفتاحها السري */
 export async function createShare(
   coords: Coords,
   opts: { live: boolean; minutes: number; senderName?: string },
-): Promise<LocationShare> {
-  await ensureSignedIn();
-  const expires = new Date(Date.now() + opts.minutes * 60_000).toISOString();
-  const { data, error } = await supabase
-    .from("location_shares")
-    .insert({
-      lat: coords.lat,
-      lng: coords.lng,
-      accuracy: coords.accuracy ?? null,
-      heading: coords.heading ?? null,
-      is_live: opts.live,
-      sender_name: opts.senderName?.trim() || null,
-      expires_at: expires,
-    })
-    .select()
-    .single();
+): Promise<OwnedShare> {
+  const { data, error } = await supabase.rpc("create_location_share", {
+    p_lat: coords.lat,
+    p_lng: coords.lng,
+    p_accuracy: coords.accuracy ?? null,
+    p_heading: coords.heading ?? null,
+    p_is_live: opts.live,
+    p_sender_name: opts.senderName?.trim() || null,
+    p_minutes: opts.minutes,
+  });
   if (error) throw error;
-  return data as LocationShare;
+  const res = data as { share: LocationShare; secret: string };
+  return { ...res.share, secret: res.secret };
 }
 
 /** يحدث موقع مشاركة مباشرة */
-export async function updateShareLocation(id: string, coords: Coords) {
-  const { error } = await supabase
-    .from("location_shares")
-    .update({
-      lat: coords.lat,
-      lng: coords.lng,
-      accuracy: coords.accuracy ?? null,
-      heading: coords.heading ?? null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
+export async function updateShareLocation(share: OwnedShare, coords: Coords) {
+  const { error } = await supabase.rpc("update_location_share", {
+    p_id: share.id,
+    p_secret: share.secret,
+    p_lat: coords.lat,
+    p_lng: coords.lng,
+    p_accuracy: coords.accuracy ?? null,
+    p_heading: coords.heading ?? null,
+  });
   if (error) throw error;
 }
 
 /** يوقف المشاركة فوراً (ينهيها) */
-export async function stopShare(id: string) {
-  await supabase
-    .from("location_shares")
-    .update({ expires_at: new Date().toISOString(), is_live: false })
-    .eq("id", id);
+export async function stopShare(share: OwnedShare) {
+  await supabase.rpc("stop_location_share", { p_id: share.id, p_secret: share.secret });
 }
 
 export async function fetchShare(id: string): Promise<LocationShare | null> {

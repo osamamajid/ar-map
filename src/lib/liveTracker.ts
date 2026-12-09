@@ -2,7 +2,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import type { BackgroundGeolocationPlugin, Location } from "@capacitor-community/background-geolocation";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { watchLocation, type Coords } from "./location";
-import { updateShareLocation, type LocationShare } from "./shares";
+import { updateShareLocation, type OwnedShare } from "./shares";
 
 /**
  * يتابع موقعك ويرسله للسيرفر طول مدة المشاركة المباشرة،
@@ -23,7 +23,7 @@ type Listener = (c: Coords) => void;
 let watcherId: string | null = null; // للتطبيق
 let stopWebWatch: (() => void) | null = null; // للمتصفح
 let expiryTimer: ReturnType<typeof setTimeout> | null = null;
-let activeShare: LocationShare | null = null;
+let activeShare: OwnedShare | null = null;
 let lastSent = 0;
 const listeners = new Set<Listener>();
 
@@ -32,11 +32,11 @@ export function isTracking() {
 }
 
 /** المشاركة المباشرة الشغالة (إذا انفتح التطبيق من جديد نرجعها) */
-export function getSavedActiveShare(): LocationShare | null {
+export function getSavedActiveShare(): OwnedShare | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const s = JSON.parse(raw) as LocationShare;
+    const s = JSON.parse(raw) as OwnedShare;
     if (new Date(s.expires_at).getTime() <= Date.now()) {
       localStorage.removeItem(STORAGE_KEY);
       return null;
@@ -55,7 +55,7 @@ export function onTrackedLocation(fn: Listener): () => void {
   };
 }
 
-export async function startLiveTracking(share: LocationShare, onExpired?: () => void): Promise<void> {
+export async function startLiveTracking(share: OwnedShare, onExpired?: () => void): Promise<void> {
   await stopLiveTracking(false);
   activeShare = share;
   lastSent = 0;
@@ -135,7 +135,7 @@ function handle(c: Coords) {
   const now = Date.now();
   if (now - lastSent < MIN_UPDATE_MS) return;
   lastSent = now;
-  updateShareLocation(share.id, c).catch(() => {
+  updateShareLocation(share, c).catch(() => {
     lastSent = 0; // فشل الإرسال (ماكو نت مثلاً) — نعيد المحاولة ويه الموقع الجاي
   });
 }

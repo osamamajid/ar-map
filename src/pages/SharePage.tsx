@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import MapView, { type MapMarker } from "../components/MapView";
 import { getCurrentLocation, watchLocation, type Coords } from "../lib/location";
-import { createShare, sendShareLink, stopShare, type LocationShare } from "../lib/shares";
+import { createShare, sendShareLink, stopShare, type OwnedShare } from "../lib/shares";
 import { getSavedActiveShare, isTracking, onTrackedLocation, startLiveTracking, stopLiveTracking } from "../lib/liveTracker";
 
 const DURATIONS = [15, 60, 240]; // بالدقائق
@@ -14,7 +14,7 @@ export default function SharePage() {
   const [live, setLive] = useState(true);
   const [minutes, setMinutes] = useState(60);
   // إذا كانت أكو مشاركة مباشرة شغالة (والتطبيق انسد وانفتح) نرجعها
-  const [share, setShare] = useState<LocationShare | null>(() => getSavedActiveShare());
+  const [share, setShare] = useState<OwnedShare | null>(() => getSavedActiveShare());
   const [busy, setBusy] = useState(false);
 
   // متابعة موقعي على الخريطة طول ما الشاشة مفتوحة
@@ -70,7 +70,7 @@ export default function SharePage() {
   async function onStop() {
     if (!share) return;
     await stopLiveTracking();
-    await stopShare(share.id);
+    await stopShare(share);
     setShare(null);
   }
 

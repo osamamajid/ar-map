@@ -26,7 +26,7 @@
 ### 1) Supabase
 1. سوّ مشروع جديد على supabase.com.
 2. **SQL Editor** ← الصق محتوى `supabase/migrations/001_location_shares.sql` وشغّله.
-3. **Authentication ← Sign In / Providers** ← فعّل **Allow anonymous sign-ins**.
+3. شغّل بعده `002_share_secrets.sql` (ما تحتاج تفعّل تسجيل دخول).
 4. انسخ `.env.example` باسم `.env` وحط `URL` و `anon key` من **Project Settings ← API**.
 
 ### 2) تجربة بالمتصفح
