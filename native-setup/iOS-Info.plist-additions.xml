@@ -1,0 +1,35 @@
+<!--
+  أضف هذول داخل <dict> الرئيسي بملف ios/App/App/Info.plist
+  (بعد ما تشغل npx cap add ios — يحتاج Mac أو خدمة بناء سحابية)
+-->
+
+<!-- رسالة طلب إذن الموقع (إجبارية بالآيفون وإلا التطبيق ينرفض أو يطيح) -->
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>نحتاج موقعك حتى نعرضه على الخريطة ونشاركه ويا الشخص اللي تختاره.</string>
+
+<!-- للمشاركة المباشرة والتطبيق بالخلفية أو الشاشة مقفولة -->
+<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+<string>حتى يبقى موقعك المباشر يتحدث للشخص اللي شاركته ويّاه، حتى لو صغّرت التطبيق، ولحد ما تنتهي المدة أو توقفها.</string>
+<key>UIBackgroundModes</key>
+<array>
+  <string>location</string>
+</array>
+
+<!-- الرابط الخاص armap://  يفتح التطبيق. يشتغل حتى ويه Apple ID مجاني -->
+<key>CFBundleURLTypes</key>
+<array>
+  <dict>
+    <key>CFBundleURLName</key>
+    <string>com.osamamajid.armap</string>
+    <key>CFBundleURLSchemes</key>
+    <array>
+      <string>armap</string>
+    </array>
+  </dict>
+</array>
+
+<!--
+  Universal Links (رابط https يفتح التطبيق مباشرة) تحتاج حساب مطوّر مدفوع:
+  - بـ Xcode: Signing & Capabilities > + Associated Domains > applinks:armap.example.com
+  - وارفع ملف apple-app-site-association على الدومين (موجود بمجلد public/.well-known)
+-->

@@ -1,0 +1,78 @@
+# يبني ملف IPA للآيفون (بدون توقيع) على سيرفر Mac من GitHub
+# بعدين تثبته من Windows ببرنامج Sideloadly ويه Apple ID مالتك (مجاني)
+#
+# التشغيل: GitHub ← تبويب Actions ← "Build iPhone app (IPA)" ← Run workflow
+# الملف يطلع بأسفل صفحة التشغيل باسم AR-Map-ipa
+
+name: Build iPhone app (IPA)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install packages
+        run: npm install --no-audit --no-fund
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Add iOS platform (if not in repo)
+        run: |
+          if [ ! -d ios ]; then npx cap add ios; fi
+          npx cap sync ios
+
+      - name: Set iPhone permissions and link scheme in Info.plist
+        run: |
+          P=ios/App/App/Info.plist
+          PB=/usr/libexec/PlistBuddy
+          set_key () { $PB -c "Delete :$1" "$P" 2>/dev/null || true; $PB -c "Add :$1 $2 $3" "$P"; }
+
+          set_key NSLocationWhenInUseUsageDescription string "نحتاج موقعك حتى نعرضه على الخريطة ونشاركه ويا الشخص اللي تختاره."
+          set_key NSLocationAlwaysAndWhenInUseUsageDescription string "حتى يبقى موقعك المباشر يتحدث للشخص اللي شاركته ويّاه، حتى لو صغّرت التطبيق، ولحد ما تنتهي المدة أو توقفها."
+
+          $PB -c "Delete :UIBackgroundModes" "$P" 2>/dev/null || true
+          $PB -c "Add :UIBackgroundModes array" "$P"
+          $PB -c "Add :UIBackgroundModes:0 string location" "$P"
+
+          $PB -c "Delete :CFBundleURLTypes" "$P" 2>/dev/null || true
+          $PB -c "Add :CFBundleURLTypes array" "$P"
+          $PB -c "Add :CFBundleURLTypes:0 dict" "$P"
+          $PB -c "Add :CFBundleURLTypes:0:CFBundleURLName string com.osamamajid.armap" "$P"
+          $PB -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$P"
+          $PB -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string armap" "$P"
+
+          plutil -lint "$P"
+
+      - name: Build app (unsigned)
+        run: |
+          cd ios/App
+          if [ -d App.xcworkspace ]; then TARGET="-workspace App.xcworkspace"; else TARGET="-project App.xcodeproj"; fi
+          xcodebuild $TARGET -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$GITHUB_WORKSPACE/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry AR-Map.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AR-Map-ipa
+          path: AR-Map.ipa
+          retention-days: 14

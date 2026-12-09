@@ -1,0 +1,42 @@
+<!--
+  انسخ هذول داخل <activity android:name=".MainActivity" ...> بملف
+  android/app/src/main/AndroidManifest.xml  (بعد ما تشغل npx cap add android)
+-->
+
+<!-- 1) الرابط الخاص: armap://s/ID  يفتح التطبيق مباشرة -->
+<intent-filter>
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <data android:scheme="armap" android:host="s" />
+</intent-filter>
+
+<!-- 2) رابط الويب: https://armap.example.com/s/ID  يفتح التطبيق بدون سؤال (App Links)
+     غيّر armap.example.com لدومينك، وارفع ملف assetlinks.json على الدومين -->
+<intent-filter android:autoVerify="true">
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <data android:scheme="https" android:host="armap.example.com" android:pathPrefix="/s/" />
+</intent-filter>
+
+<!--
+  وبنفس الملف، فوق <application> تأكد من صلاحيات الموقع:
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+  <uses-feature android:name="android.hardware.location.gps" />
+
+  وللتتبع بالخلفية (المشاركة المباشرة والتطبيق مصغّر):
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+
+  ملاحظة: ما نحتاج ACCESS_BACKGROUND_LOCATION، لأن التتبع يصير عن طريق خدمة ويه إشعار ظاهر،
+  وهذا يسهّل قبول التطبيق بـ Google Play. بس لازم تملي نموذج «Foreground service» بـ Play Console
+  وتختار Location وتشرح: «مشاركة موقع المستخدم المباشر ويه شخص يختاره، لمدة يحددها».
+-->
+
+<!--
+  اختياري: ملف android/app/src/main/res/values/strings.xml — اسم قناة الإشعار:
+  <string name="capacitor_background_geolocation_notification_channel_name">مشاركة الموقع</string>
+-->
